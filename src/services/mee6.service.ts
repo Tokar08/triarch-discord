@@ -1,20 +1,17 @@
 import { env } from '../config/env.js';
+import { redis } from './redis.service.js';
 import type { Mee6Player, Mee6Level } from '../types/mee6.types.js';
 import { logger } from '../utils/logger.js';
 
-const MEE6_CACHE_TTL = 1 * 60 * 1000;
-
-interface CacheEntry {
-    data: Mee6Player[];
-    expiresAt: number;
-}
-
-let leaderboardCache: CacheEntry | null = null;
+const MEE6_CACHE_TTL_SECONDS = 5 * 60;
 
 async function fetchLeaderboard(): Promise<Mee6Player[]> {
-    if (leaderboardCache && leaderboardCache.expiresAt > Date.now()) {
-        logger.debug('[MEE6] Cache hit');
-        return leaderboardCache.data;
+    const cacheKey = `mee6:leaderboard:${env.GUILD_ID}`;
+
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+        logger.debug('[MEE6] Cache hit (Redis)');
+        return JSON.parse(cached) as Mee6Player[];
     }
 
     logger.info('[MEE6] Cache miss, fetching from API');
@@ -32,10 +29,7 @@ async function fetchLeaderboard(): Promise<Mee6Player[]> {
     const data = await response.json();
     const players: Mee6Player[] = data.players || [];
 
-    leaderboardCache = {
-        data: players,
-        expiresAt: Date.now() + MEE6_CACHE_TTL,
-    };
+    await redis.setex(cacheKey, MEE6_CACHE_TTL_SECONDS, JSON.stringify(players));
 
     return players;
 }
