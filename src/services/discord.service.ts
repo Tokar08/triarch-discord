@@ -51,13 +51,17 @@ export async function fetchDiscordUser(accessToken: string): Promise<DiscordUser
     return response.json();
 }
 
-export async function fetchGuildMember(accessToken: string): Promise<DiscordGuildMember> {
+export async function fetchGuildMember(accessToken: string): Promise<DiscordGuildMember | null> {
     const response = await fetch(`https://discord.com/api/users/@me/guilds/${env.GUILD_ID}/member`, {
         headers: { Authorization: `Bearer ${accessToken}` },
     });
 
+    if (response.status === 404 || response.status === 403) {
+        return null;
+    }
+
     if (!response.ok) {
-        throw new Error(`User is not a member of the guild or scope missing: ${response.status}`);
+        throw new Error(`Failed to fetch guild member: ${response.status}`);
     }
 
     return response.json();

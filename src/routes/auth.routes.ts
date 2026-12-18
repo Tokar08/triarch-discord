@@ -3,6 +3,7 @@ import { z as zod } from 'zod';
 import { env } from '../config/env.js';
 import { generateAuthUrl, exchangeCodeForToken, fetchDiscordUser, fetchGuildMember } from '../services/discord.service.js';
 import { createSession, deleteSession, SESSION_TTL } from '../services/session.service.js';
+import { upsertOnLogin } from '../services/user.service.js';
 import { logger } from '../utils/logger.js';
 import { authLimiter } from '../middleware/rateLimiter.js';
 
@@ -48,11 +49,13 @@ router.get('/callback', authLimiter, async (req: Request, res: Response, next: N
         const user = await fetchDiscordUser(accessToken);
         const member = await fetchGuildMember(accessToken);
 
+        await upsertOnLogin(user.id, user, member);
+
         const sessionToken = await createSession({
             discordId: user.id,
             username: user.global_name || user.username,
             avatar: user.avatar,
-            nick: member.nick,
+            nick: member?.nick ?? null,
         });
 
         res.cookie('session', sessionToken, {
