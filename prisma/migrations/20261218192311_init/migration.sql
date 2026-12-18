@@ -6,7 +6,9 @@ CREATE TABLE "User" (
     "avatar" TEXT,
     "nick" TEXT,
     "roles" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "isMember" BOOLEAN NOT NULL DEFAULT true,
     "joinedAt" TIMESTAMP(3),
+    "leftAt" TIMESTAMP(3),
     "lastLoginAt" TIMESTAMP(3),
     "lastActiveAt" TIMESTAMP(3),
     "lastSyncAt" TIMESTAMP(3),
@@ -14,6 +16,8 @@ CREATE TABLE "User" (
     "xp" INTEGER NOT NULL DEFAULT 0,
     "messages" INTEGER NOT NULL DEFAULT 0,
     "rank" INTEGER,
+    "liveMessages" INTEGER NOT NULL DEFAULT 0,
+    "liveMessagesUpdatedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

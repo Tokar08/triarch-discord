@@ -21,7 +21,9 @@ model User {
   avatar       String?
   nick         String?
   roles        String[]        @default([])
+  isMember     Boolean         @default(true)
   joinedAt     DateTime?
+  leftAt       DateTime?
   lastLoginAt  DateTime?
   lastActiveAt DateTime?
   lastSyncAt   DateTime?
@@ -29,6 +31,8 @@ model User {
   xp           Int             @default(0)
   messages     Int             @default(0)
   rank         Int?
+  liveMessages Int             @default(0)
+  liveMessagesUpdatedAt DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   snapshots    LevelSnapshot[]
