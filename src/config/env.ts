@@ -13,6 +13,7 @@ const envSchema = zod.object({
     FRONTEND_URL: zod.string().url('FRONTEND_URL must be a valid URL').default('http://localhost:3000'),
     REDIS_URL: zod.string().url('REDIS_URL must be a valid URL'),
     DATABASE_URL: zod.string().url('DATABASE_URL must be a valid URL'),
+    SYNC_SECRET: zod.string().min(16, 'SYNC_SECRET must be at least 16 characters'),
 });
 
 export const env = envSchema.parse(process.env);

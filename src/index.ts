@@ -5,6 +5,8 @@ import { env } from './config/env.js';
 import routes from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { logger } from './utils/logger.js';
+import { redis } from './services/redis.service.js';
+import { prisma } from './services/prisma.service.js';
 import helmet from "helmet";
 
 const app = express();
@@ -22,6 +24,27 @@ app.use('/', routes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, () => {
     logger.info(`Triarch Backend listening on http://localhost:${env.PORT}`);
 });
+
+function shutdown(signal: string) {
+    logger.info({ signal }, 'Graceful shutdown started');
+
+    const failsafe = setTimeout(() => process.exit(1), 10_000);
+    failsafe.unref();
+
+    server.close(async () => {
+        try {
+            await redis.quit();
+            await prisma.$disconnect();
+            process.exit(0);
+        } catch (error) {
+            logger.error({ err: error }, 'Graceful shutdown failed');
+            process.exit(1);
+        }
+    });
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
