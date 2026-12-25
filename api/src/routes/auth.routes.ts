@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response, NextFunction, CookieOptions } from 'express';
 import { z as zod } from 'zod';
 import { env } from '../config/env.js';
 import { generateAuthUrl, exchangeCodeForToken, fetchDiscordUser, fetchGuildMember } from '../services/discord.service.js';
@@ -9,6 +9,13 @@ import { authLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
 
+const cookieOptions: CookieOptions = {
+    httpOnly: true,
+    path: '/',
+    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: env.NODE_ENV === 'production',
+};
+
 const callbackQuerySchema = zod.object({
     code: zod.string().min(1, 'Code is required'),
     state: zod.string().min(1, 'State is required'),
@@ -18,10 +25,8 @@ router.get('/login', (req: Request, res: Response) => {
     const { url, state } = generateAuthUrl();
 
     res.cookie('oauth_state', state, {
-        httpOnly: true,
+        ...cookieOptions,
         maxAge: 10 * 60 * 1000,
-        sameSite: 'lax',
-        path: '/',
     });
 
     res.redirect(url);
@@ -43,7 +48,7 @@ router.get('/callback', authLimiter, async (req: Request, res: Response, next: N
             return res.status(403).json({ error: 'Invalid state parameter' });
         }
 
-        res.clearCookie('oauth_state');
+        res.clearCookie('oauth_state', cookieOptions);
 
         const accessToken = await exchangeCodeForToken(code);
         const user = await fetchDiscordUser(accessToken);
@@ -59,10 +64,8 @@ router.get('/callback', authLimiter, async (req: Request, res: Response, next: N
         });
 
         res.cookie('session', sessionToken, {
-            httpOnly: true,
+            ...cookieOptions,
             maxAge: SESSION_TTL * 1000,
-            sameSite: 'lax',
-            path: '/',
         });
 
         logger.info({ discordId: user.id, username: user.username }, 'User successfully logged in');
@@ -80,7 +83,7 @@ router.get('/logout', async (req: Request, res: Response) => {
         await deleteSession(sessionToken);
     }
 
-    res.clearCookie('session');
+    res.clearCookie('session', cookieOptions);
     res.redirect(`${env.FRONTEND_URL}/`);
 });
 

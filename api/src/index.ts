@@ -11,6 +11,10 @@ import helmet from "helmet";
 
 const app = express();
 
+if (env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+}
+
 app.use(helmet());
 
 app.use(cors({
@@ -24,7 +28,7 @@ app.use('/', routes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, '0.0.0.0', () => {
     logger.info(`Triarch Backend listening on http://localhost:${env.PORT}`);
 });
 
